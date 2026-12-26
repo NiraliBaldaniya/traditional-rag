@@ -1,0 +1,55 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF RAG Chat</title>
+    <link rel="stylesheet" href="/static/style.css"></head>
+<body>
+
+<div class="helium-ring"></div>
+<div class="app">
+
+    <aside class="sidebar">
+        <h2>PDF Assistant</h2>
+
+        <button class="upload-btn" onclick="document.getElementById('pdfFile').click()">
+            Upload PDF
+        </button>
+
+        <input type="file" id="pdfFile" accept=".pdf" hidden>
+
+        <h3>Your Documents</h3>
+        <div id="fileList" class="file-list">
+            <p>No PDF uploaded</p>
+        </div>
+
+        <button class="clear-btn" onclick="clearChat()">
+            Clear Chat
+        </button>
+    </aside>
+
+    <main class="chat-area">
+        <div class="messages" id="messages">
+            <div class="welcome">
+                <h1>Welcome to PDF RAG!</h1>
+                <p>Upload a PDF and start asking questions.</p>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <input
+                type="text"
+                id="userInput"
+                placeholder="Ask something about your PDF..."
+            >
+            <button onclick="sendMessage()" class="send-btn">↑</button>
+        </div>
+
+    </main>
+
+</div>
+
+<script src="/static/script.js"></script></body>
+</html>
