@@ -185,6 +185,36 @@ body {
     justify-content: center;
 }
 
+.file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 5px;
+    border-bottom: 1px solid #333;
+}
+
+.file-name {
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    color: white;
+}
+
+.delete-pdf-btn {
+    background: #b83232;
+    color: white;
+    border: none;
+    padding: 6px 9px;
+    border-radius: 5px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.delete-pdf-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 
 @media (max-width: 650px) {
     .sidebar {

@@ -1,11 +1,21 @@
-
 const messages = document.getElementById("messages");
 const userInput = document.getElementById("userInput");
 const pdfFile = document.getElementById("pdfFile");
 const fileList = document.getElementById("fileList");
+const sendButton = document.querySelector(".send-btn");
+
+let sessionId = localStorage.getItem("rag_session_id");
+
+if (!sessionId) {
+    sessionId = crypto.randomUUID();
+    localStorage.setItem("rag_session_id", sessionId);
+}
+
 
 function addMessage(text, sender) {
+
     const welcome = document.querySelector(".welcome");
+
     if (welcome) welcome.remove();
 
     const message = document.createElement("div");
@@ -14,42 +24,205 @@ function addMessage(text, sender) {
 
     messages.appendChild(message);
     messages.scrollTop = messages.scrollHeight;
+
+    return message;
 }
 
-function sendMessage() {
+async function askQuestion() {
+
     const question = userInput.value.trim();
 
     if (!question) return;
 
     addMessage(question, "user");
 
-    // Temporary response until RAG backend is connected
-    addMessage(
-        "RAG backend is not connected yet. We will connect it later.",
-        "bot"
-    );
-
     userInput.value = "";
+    sendButton.disabled = true;
+
+    const loadingMessage = addMessage( "Generating answer...", "bot");
+
+    try {
+
+        const response = await fetch("/ask", {
+
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                question: question,
+                session_id: sessionId
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Something went wrong");
+        }
+
+        loadingMessage.textContent = data.answer;
+
+        if (data.sources && data.sources.length > 0) {
+
+            const sourceText = data.sources.map(source => {
+                return `Source: ${source.source}, Page: ${source.page}`;
+            }).join("\n");
+
+            addMessage("Sources:\n" + sourceText, "bot");
+        }
+
+    } catch (error) {
+
+        loadingMessage.textContent = "Error: " + error.message;
+
+    } finally {
+
+        sendButton.disabled = false;
+        userInput.focus();
+
+    }
 }
 
+
 userInput.addEventListener("keydown", function(event) {
+
     if (event.key === "Enter") {
-        sendMessage();
+        askQuestion();
     }
+
 });
 
-pdfFile.addEventListener("change", function() {
-    if (pdfFile.files.length > 0) {
+async function loadDocuments() {
+
+    try {
+        const response = await fetch( `/documents?session_id=${encodeURIComponent(sessionId)}` );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Could not load PDFs");
+        }
+
         fileList.innerHTML = "";
 
-        const file = document.createElement("p");
-        file.textContent = "📄 " + pdfFile.files[0].name;
+        if (!data.files || data.files.length === 0) {
 
-        fileList.appendChild(file);
+            fileList.innerHTML = "<p>No PDF uploaded</p>";
+            return;
+        }
+
+        data.files.forEach(filename => {
+
+            const fileItem = document.createElement("div");
+            fileItem.className = "file-item";
+
+            const name = document.createElement("span");
+            name.className = "file-name";
+            name.textContent = "📄 " + filename;
+
+            const deleteButton = document.createElement("button");
+            deleteButton.className = "delete-pdf-btn";
+            deleteButton.textContent = "Delete";
+
+            deleteButton.addEventListener("click", () => {
+                deletePDF(filename, deleteButton);
+            });
+
+            fileItem.appendChild(name);
+            fileItem.appendChild(deleteButton);
+
+            fileList.appendChild(fileItem);
+
+        });
+
+    } catch (error) {
+        fileList.textContent = "Error: " + error.message;
+    }
+
+}
+
+
+pdfFile.addEventListener("change", async function () {
+
+    if (!pdfFile.files.length) return;
+
+    const file = pdfFile.files[0];
+    const formData = new FormData();
+
+    formData.append("file", file);
+    formData.append("session_id", sessionId);
+
+    fileList.textContent = "Uploading PDF...";
+
+    try {
+
+        const response = await fetch("/upload-pdf", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Upload failed");
+        }
+
+        await loadDocuments();
+
+        alert("PDF uploaded successfully!");
+
+    } catch (error) {
+        fileList.textContent = "Upload failed: " + error.message;
+
+    } finally {
+        pdfFile.value = "";
+
     }
 });
 
+
+async function deletePDF(filename, button) {
+
+    const confirmDelete = confirm( `Are you sure you want to delete ${filename}?`);
+
+    if (!confirmDelete) return;
+
+    button.disabled = true;
+    button.textContent = "Deleting...";
+
+    try {
+
+        const response = await fetch(
+            `/delete-pdf?filename=${encodeURIComponent(filename)}&session_id=${encodeURIComponent(sessionId)}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Delete failed");
+        }
+
+        await loadDocuments();
+
+        alert("PDF deleted successfully!");
+
+    } catch (error) {
+
+        alert("Error: " + error.message);
+        button.disabled = false;
+        button.textContent = "Delete";
+
+    }
+
+}
+
+
 function clearChat() {
+
     messages.innerHTML = `
         <div class="welcome">
             <h1>Welcome to PDF RAG!</h1>
@@ -57,3 +230,5 @@ function clearChat() {
         </div>
     `;
 }
+
+loadDocuments();
