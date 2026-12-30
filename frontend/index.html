@@ -1,16 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PDF RAG Chat</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
+
 <body>
 
     <div class="helium-ring"></div>
     <div class="app">
-        
+
         <aside class="sidebar">
             <h2>PDF Assistant</h2>
 
@@ -33,7 +35,7 @@
         <main class="chat-area">
             <div class="messages" id="messages">
                 <div class="welcome">
-                    <h1>Welcome to PDF RAG!</h1>
+                    <h1>Welcome to PDF Assistant!</h1>
                     <p>Upload a PDF and start asking questions.</p>
                 </div>
             </div>
@@ -46,7 +48,15 @@
         </main>
 
     </div>
+    <div id="chat-messages"></div>
 
+    <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/lib/marked.umd.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+
+    <script src="/static/script.js"></script>
     <script src="/static/script.js"></script>
 </body>
 

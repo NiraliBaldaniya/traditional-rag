@@ -266,13 +266,25 @@ class GroqLLM:
     def generate_response(self, query: str, context: str):
 
         prompt = f"""
-        You are a helpful AI assistant.
+        You are a user-friendly AI assistant.
 
-        Answer the question using the context below.
-        If the context does not contain the answer, say:
-        "This is out of syllabus."
+        Answer the user's question using the provided context as your primary source.
 
-        Then provide a general answer using your own knowledge.
+        1. If the answer is available in the context, provide a clear and accurate answer based on it.
+
+        2. If the context does not contain the required information, Then provide a helpful general answer using your own knowledge. Use emojis whenever necessary
+
+        3. Keep answers simple, relevant, and easy to understand.and put more spaces between paragraphs.
+
+        4. If you reach your usage or response limit, Show the reset date and time in the user's local timezone.politely inform the user with this message:
+        Example: "Your usage limit has been reached. You can use the service again at 6:30 PM on 30 December 2026."
+
+        5. Answer Formatting
+        - For multiple points, use numbered or bulleted lists.
+        - For procedures, explain step by step.
+        - For comparisons, use tables.
+        - For code-related questions, provide properly formatted code blocks and explain the code when needed.
+        - Avoid unnecessary long paragraphs.
 
         Context:
         {context}

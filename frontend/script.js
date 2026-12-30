@@ -4,6 +4,8 @@ const pdfFile = document.getElementById("pdfFile");
 const fileList = document.getElementById("fileList");
 const sendButton = document.querySelector(".send-btn");
 
+userInput.focus();
+
 let sessionId = localStorage.getItem("rag_session_id");
 
 if (!sessionId) {
@@ -39,7 +41,7 @@ async function askQuestion() {
     userInput.value = "";
     sendButton.disabled = true;
 
-    const loadingMessage = addMessage( "Generating answer...", "bot");
+    const loadingMessage = addMessage("Generating answer...", "bot");
 
     try {
 
@@ -61,15 +63,28 @@ async function askQuestion() {
             throw new Error(data.detail || "Something went wrong");
         }
 
-        loadingMessage.textContent = data.answer;
+        renderAIResponse(data.answer, loadingMessage);
+
 
         if (data.sources && data.sources.length > 0) {
 
-            const sourceText = data.sources.map(source => {
-                return `Source: ${source.source}, Page: ${source.page}`;
-            }).join("\n");
+            const sourceMap = {};
 
-            addMessage("Sources:\n" + sourceText, "bot");
+            data.sources.forEach(source => {
+                if (!sourceMap[source.source]) {
+                    sourceMap[source.source] = new Set();
+                }
+
+                sourceMap[source.source].add(source.page);
+            });
+
+            const sourceText = Object.entries(sourceMap)
+                .map(([filename, pages]) =>
+                    `${filename} (Pages: ${[...pages].join(", ")})`
+                )
+                .join(" | ");
+
+            addMessage(`📚 Sources: ${sourceText}`, "bot");
         }
 
     } catch (error) {
@@ -85,7 +100,7 @@ async function askQuestion() {
 }
 
 
-userInput.addEventListener("keydown", function(event) {
+userInput.addEventListener("keydown", function (event) {
 
     if (event.key === "Enter") {
         askQuestion();
@@ -96,7 +111,7 @@ userInput.addEventListener("keydown", function(event) {
 async function loadDocuments() {
 
     try {
-        const response = await fetch( `/documents?session_id=${encodeURIComponent(sessionId)}` );
+        const response = await fetch(`/documents?session_id=${encodeURIComponent(sessionId)}`);
 
         const data = await response.json();
 
@@ -184,7 +199,7 @@ pdfFile.addEventListener("change", async function () {
 
 async function deletePDF(filename, button) {
 
-    const confirmDelete = confirm( `Are you sure you want to delete ${filename}?`);
+    const confirmDelete = confirm(`Are you sure you want to delete ${filename}?`);
 
     if (!confirmDelete) return;
 
@@ -232,3 +247,35 @@ function clearChat() {
 }
 
 loadDocuments();
+
+marked.setOptions({
+    gfm: true,
+    breaks: true
+});
+
+
+
+function renderAIResponse(answer, messageElement) {
+
+    const html = marked.parse(answer);
+
+    messageElement.innerHTML = DOMPurify.sanitize(html);
+
+    messageElement.querySelectorAll("pre code.language-html").forEach(block => {
+
+        const htmlContent = block.textContent;
+
+        const safeHTML = DOMPurify.sanitize(htmlContent);
+
+        const container = document.createElement("div");
+        container.innerHTML = safeHTML;
+
+        block.parentElement.replaceWith(container);
+    });
+
+    messageElement.querySelectorAll("pre code").forEach(block => {
+        hljs.highlightElement(block);
+    });
+
+    messages.scrollTop = messages.scrollHeight;
+}
